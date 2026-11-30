@@ -90,13 +90,14 @@ const ProjectCard = ({ project, onCardClick, isImageLoaded, index = 0, reduceMot
     <div className="relative bg-card rounded-2xl overflow-hidden border border-border shadow-md hover:shadow-xl hover:border-primary/30 transition-all duration-300 flex flex-col">
 
       {/* Image area */}
-      <div className="relative aspect-[3/2] overflow-hidden bg-black">
+      <div className="relative aspect-square overflow-hidden rounded-xl">
         {isImageLoaded(project.thumbnail) ? (
           <Image
             src={project.thumbnail}
             alt={project.title}
             fill
-            className={`object-cover object-top transition-transform duration-500 group-hover:scale-105 ${project.isPrivate ? 'blur-sm scale-110' : ''}`}
+            sizes="(min-width:1024px) 33vw, 100vw"
+            className={`object-cover transition-transform duration-500 group-hover:scale-105 ${project.isPrivate ? 'blur-sm scale-110' : ''}`}
           />
         ) : (
           <ImagePlaceholder className="w-full h-full" />
@@ -210,7 +211,7 @@ const ProjectCard = ({ project, onCardClick, isImageLoaded, index = 0, reduceMot
   </motion.div>
 );
 
-const ImageSwiper = ({ images, isImageLoaded, isPrivate }) => {
+const ImageSwiper = ({ images, title, isImageLoaded, isPrivate }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const canSwipe = images.length > 1 && !isPrivate;
 
@@ -237,18 +238,7 @@ const ImageSwiper = ({ images, isImageLoaded, isPrivate }) => {
   const loaded = isImageLoaded(currentSrc);
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-black">
-      {loaded && !isPrivate && (
-        <Image
-          src={currentSrc}
-          alt=""
-          aria-hidden
-          fill
-          className="object-cover scale-110 blur-2xl opacity-50 pointer-events-none select-none"
-          priority={false}
-        />
-      )}
-
+    <div className="relative w-full h-full overflow-hidden">
       <motion.div
         className="relative w-full h-full z-10"
         drag={canSwipe ? 'x' : false}
@@ -271,8 +261,9 @@ const ImageSwiper = ({ images, isImageLoaded, isPrivate }) => {
             {loaded ? (
               <Image
                 src={currentSrc}
-                alt={`Project image ${currentIndex + 1}`}
+                alt={`${title} screenshot`}
                 fill
+                sizes="90vw"
                 draggable={false}
                 className={`object-contain ${isPrivate ? 'blur-lg scale-105' : ''}`}
               />
@@ -374,10 +365,11 @@ const ProjectModal = ({ project, projects, onClose, onSelectProject, isImageLoad
         className="relative bg-background rounded-2xl md:rounded-3xl w-full max-w-6xl max-h-[95vh] overflow-hidden shadow-[0_32px_80px_rgba(0,0,0,0.5)] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative w-full shrink-0" style={{ aspectRatio: '16/7' }}>
+        <div className="relative aspect-[16/7] w-full shrink-0 bg-muted">
           <ImageSwiper
             key={project.id}
             images={project.images}
+            title={project.title}
             isImageLoaded={isImageLoaded}
             isPrivate={project.isPrivate}
           />
