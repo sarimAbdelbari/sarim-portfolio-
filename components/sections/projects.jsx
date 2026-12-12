@@ -14,6 +14,7 @@ import {
   ChevronRight,
   X,
   Search,
+  Maximize2,
   Shield,
   Lock,
 } from 'lucide-react';
@@ -90,14 +91,14 @@ const ProjectCard = ({ project, onCardClick, isImageLoaded, index = 0, reduceMot
     <div className="relative bg-card rounded-2xl overflow-hidden border border-border shadow-md hover:shadow-xl hover:border-primary/30 transition-all duration-300 flex flex-col">
 
       {/* Image area */}
-      <div className="relative aspect-square overflow-hidden rounded-xl">
+      <div className="relative aspect-video overflow-hidden rounded-xl">
         {isImageLoaded(project.thumbnail) ? (
           <Image
             src={project.thumbnail}
             alt={project.title}
             fill
             sizes="(min-width:1024px) 33vw, 100vw"
-            className={`object-cover transition-transform duration-500 group-hover:scale-105 ${project.isPrivate ? 'blur-sm scale-110' : ''}`}
+            className={`object-contain ${project.isPrivate ? 'blur-sm' : ''}`}
           />
         ) : (
           <ImagePlaceholder className="w-full h-full" />
@@ -213,6 +214,7 @@ const ProjectCard = ({ project, onCardClick, isImageLoaded, index = 0, reduceMot
 
 const ImageSwiper = ({ images, title, isImageLoaded, isPrivate }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
   const canSwipe = images.length > 1 && !isPrivate;
 
   const nextImage = () => setCurrentIndex((prev) => (prev + 1) % images.length);
@@ -233,6 +235,20 @@ const ImageSwiper = ({ images, title, isImageLoaded, isPrivate }) => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [canSwipe, images.length]);
+
+  useEffect(() => {
+    if (!fullscreen) return undefined;
+
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      event.preventDefault();
+      setFullscreen(false);
+    };
+
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [fullscreen]);
 
   const currentSrc = images[currentIndex];
   const loaded = isImageLoaded(currentSrc);
@@ -265,7 +281,7 @@ const ImageSwiper = ({ images, title, isImageLoaded, isPrivate }) => {
                 fill
                 sizes="90vw"
                 draggable={false}
-                className={`object-contain ${isPrivate ? 'blur-lg scale-105' : ''}`}
+                className={`object-contain ${isPrivate ? 'blur-lg' : ''}`}
               />
             ) : (
               <ImagePlaceholder className="w-full h-full" />
@@ -273,6 +289,21 @@ const ImageSwiper = ({ images, title, isImageLoaded, isPrivate }) => {
           </motion.div>
         </AnimatePresence>
       </motion.div>
+
+      {!isPrivate && (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            setFullscreen(true);
+          }}
+          className="absolute bottom-4 left-4 z-20 inline-flex items-center gap-1.5 px-3 py-1 bg-background/80 border border-primary/30 backdrop-blur-sm text-foreground text-xs font-semibold rounded-full hover:bg-primary hover:text-primary-foreground transition-colors"
+          aria-label="View screenshot full screen"
+        >
+          <Maximize2 size={14} />
+          Full screen
+        </button>
+      )}
 
       {canSwipe && (
         <>
@@ -310,6 +341,69 @@ const ImageSwiper = ({ images, title, isImageLoaded, isPrivate }) => {
           </div>
         </>
       )}
+
+      <AnimatePresence>
+        {fullscreen && !isPrivate && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[120] bg-black/95 flex items-center justify-center p-4 md:p-8"
+            onClick={() => setFullscreen(false)}
+          >
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setFullscreen(false);
+              }}
+              className="absolute top-4 right-4 z-20 w-10 h-10 flex items-center justify-center rounded-full bg-background/80 border border-primary/40 hover:bg-primary hover:text-primary-foreground backdrop-blur-sm text-foreground transition-colors shadow-lg"
+              aria-label="Close full screen"
+            >
+              <X size={20} />
+            </button>
+
+            <div
+              className="relative w-full h-[90vh]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              {loaded ? (
+                <Image
+                  src={currentSrc}
+                  alt={`${title} screenshot`}
+                  fill
+                  sizes="100vw"
+                  draggable={false}
+                  className="object-contain"
+                />
+              ) : (
+                <ImagePlaceholder className="w-full h-full" />
+              )}
+            </div>
+
+            {canSwipe && (
+              <>
+                <button
+                  type="button"
+                  onClick={(event) => { event.stopPropagation(); prevImage(); }}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-background/80 backdrop-blur-sm border border-primary/40 hover:bg-primary hover:text-primary-foreground rounded-full flex items-center justify-center text-foreground transition-all shadow-lg"
+                  aria-label="Previous image"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+                <button
+                  type="button"
+                  onClick={(event) => { event.stopPropagation(); nextImage(); }}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-background/80 backdrop-blur-sm border border-primary/40 hover:bg-primary hover:text-primary-foreground rounded-full flex items-center justify-center text-foreground transition-all shadow-lg"
+                  aria-label="Next image"
+                >
+                  <ChevronRight size={20} />
+                </button>
+              </>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
@@ -365,7 +459,7 @@ const ProjectModal = ({ project, projects, onClose, onSelectProject, isImageLoad
         className="relative bg-background rounded-2xl md:rounded-3xl w-full max-w-6xl max-h-[95vh] overflow-hidden shadow-[0_32px_80px_rgba(0,0,0,0.5)] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative aspect-[16/7] w-full shrink-0 bg-muted">
+        <div className="relative mx-auto aspect-video w-full max-w-[calc(100%-4.5rem)] shrink-0 bg-muted sm:max-w-[calc(100%-6rem)] md:max-h-[52vh] md:max-w-none">
           <ImageSwiper
             key={project.id}
             images={project.images}
@@ -399,6 +493,9 @@ const ProjectModal = ({ project, projects, onClose, onSelectProject, isImageLoad
           <span className="absolute bottom-4 right-4 z-20 px-3 py-1 bg-background/80 border border-primary/30 backdrop-blur-sm text-foreground text-xs font-semibold rounded-full">
             {project.year}
           </span>
+          <span className="pointer-events-none absolute top-4 left-1/2 z-20 -translate-x-1/2 rounded-full border border-primary/30 bg-background/80 px-2.5 py-1 text-xs font-semibold text-foreground backdrop-blur-sm">
+            {projectIndex + 1} / {projects.length}
+          </span>
         </div>
 
         <div className="overflow-y-auto flex-1">
@@ -421,7 +518,7 @@ const ProjectModal = ({ project, projects, onClose, onSelectProject, isImageLoad
               </motion.div>
             )}
 
-            <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 gap-8 px-14 py-6 md:grid-cols-3 md:px-16 md:py-8">
               <div className="md:col-span-2 flex flex-col gap-4">
                 <div className="flex flex-col gap-3">
                   {project.role && (
@@ -520,29 +617,24 @@ const ProjectModal = ({ project, projects, onClose, onSelectProject, isImageLoad
           </motion.div>
         </div>
 
-        <div className="shrink-0 border-t border-border px-6 md:px-8 py-4 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            disabled={!previousProject}
-            onClick={() => previousProject && onSelectProject(previousProject)}
-            className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-40"
-          >
-            <ChevronLeft size={16} />
-            Previous
-          </button>
-          <span className="text-xs font-medium text-muted-foreground">
-            {projectIndex + 1} / {projects.length}
-          </span>
-          <button
-            type="button"
-            disabled={!nextProject}
-            onClick={() => nextProject && onSelectProject(nextProject)}
-            className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-40"
-          >
-            Next
-            <ChevronRight size={16} />
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={!previousProject}
+          onClick={() => previousProject && onSelectProject(previousProject)}
+          aria-label="Previous project"
+          className="absolute bottom-6 left-2 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-lg backdrop-blur-sm transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-40 md:bottom-8 md:left-4"
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <button
+          type="button"
+          disabled={!nextProject}
+          onClick={() => nextProject && onSelectProject(nextProject)}
+          aria-label="Next project"
+          className="absolute bottom-6 right-2 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-lg backdrop-blur-sm transition-colors hover:border-primary hover:text-primary disabled:pointer-events-none disabled:opacity-40 md:bottom-8 md:right-4"
+        >
+          <ChevronRight size={18} />
+        </button>
       </motion.div>
     </motion.div>
   );
